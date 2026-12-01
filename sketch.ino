@@ -373,15 +373,13 @@ void loop() {
 
   http.end();
 
-  // Substitui o antigo delay(5000) único: espera o mesmo intervalo entre
-  // ciclos, mas em pedaços pequenos, checando os botões (e o buzzer) a cada
-  // repetição. Assim um clique não fica "preso" esperando o ciclo inteiro
-  // passar para ser detectado.
+  // Espera ~2,5 s entre ciclos (250 x 10 ms), em pedaços pequenos, checando
+  // os botões (e o buzzer) a cada repetição. Assim um clique não fica "preso"
+  // esperando o ciclo inteiro passar para ser detectado.
+  // Substitui o antigo delay(5000) único; para voltar a 5 s, use 500 repetições.
   for (int i = 0; i < 250; i++){
     verificarBotoes();
     atualizarBuzzer();
     delay(10);
   }
-
-  // delay(5000); // Intervalo entre ciclos de leitura/envio (versão antiga, sem checar botões)
 }
