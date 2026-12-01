@@ -1,85 +1,176 @@
-# ESP32 Classroom Monitor
+<div align="center">
 
-Sistema de monitoramento ambiental para salas de aula, construído com ESP32. Acompanha temperatura, umidade, luminosidade, qualidade do ar e nível de ruído, com foco em manter um ambiente mais confortável — inclusive para alunos com sensibilidades sensoriais.
+# 🌡️ SIMAEP: ESP32 Classroom Monitor
 
-Protótipo desenvolvido e testado no [Wokwi](https://wokwi.com/).
+**Monitor ambiental para salas de aula** que mede temperatura, umidade, luz, ruído e qualidade do ar,
+com foco no **conforto sensorial dos alunos**, inclusive dos que têm sensibilidades sensoriais.
 
-## Componentes utilizados
+<img src="modelo3D/image.png" alt="Painel frontal do SIMAEP" width="480"/>
 
-| Qtd | Componente | Observação |
-|-----|------------|------------|
+<br/>
+
+[![Site](https://img.shields.io/badge/🌐_Site-SIMAEP-00b4d8?style=for-the-badge)](https://microcontrolador.papaixinho.com.br/)
+[![Dashboard](https://img.shields.io/badge/📊_Dashboard-ao_vivo-2e7d32?style=for-the-badge)](https://microcontrolador.papaixinho.com.br/dashboard/)
+[![Modelo 3D](https://img.shields.io/badge/🧊_Modelo-3D-6c5ce7?style=for-the-badge)](https://microcontrolador.papaixinho.com.br/3d/)
+
+![ESP32](https://img.shields.io/badge/ESP32-E7352C?style=flat-square&logo=espressif&logoColor=white)
+![C++](https://img.shields.io/badge/C++-00599C?style=flat-square&logo=cplusplus&logoColor=white)
+![Arduino](https://img.shields.io/badge/Arduino-00878F?style=flat-square&logo=arduino&logoColor=white)
+![PlatformIO](https://img.shields.io/badge/PlatformIO-F5822A?style=flat-square&logo=platformio&logoColor=white)
+![Wokwi](https://img.shields.io/badge/Wokwi-2E2E2E?style=flat-square)
+![PHP](https://img.shields.io/badge/PHP-777BB4?style=flat-square&logo=php&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-4479A1?style=flat-square&logo=mysql&logoColor=white)
+
+</div>
+
+---
+
+## 📌 Sobre
+
+Salas de aula barulhentas, abafadas ou mal iluminadas atrapalham a concentração de qualquer aluno, e afetam ainda mais quem tem sensibilidade sensorial. O **SIMAEP** fica na sala, mede o ambiente o tempo todo e avisa quando alguma condição sai da faixa confortável:
+
+- **No local:** display LCD com as leituras e LEDs verde, amarelo e vermelho. Um buzzer toca quando a situação fica crítica.
+- **Na web:** cada leitura é enviada por Wi-Fi para um servidor e aparece em um **dashboard**.
+
+O protótipo foi desenvolvido e testado em simulação no [Wokwi](https://wokwi.com/). O próximo passo é montar o hardware físico.
+
+## ✨ Funcionalidades
+
+- 🌡️ **5 grandezas monitoradas:** temperatura, umidade, luminosidade, qualidade do ar e nível de som.
+- 🚦 **Semáforo de alerta:** o LED mostra o **pior** estado entre todos os sensores (verde = normal, amarelo = atenção, vermelho = crítico).
+- 🔔 **Alarme sonoro inteligente:** o buzzer só dispara depois de **3 leituras críticas seguidas**, para não tocar por causa de uma leitura isolada ou ruído, e desliga sozinho quando o ambiente normaliza.
+- 📟 **Display LCD 20x4:** mostra as leituras e qual sensor causou o alerta (por exemplo, `STATUS: TempSom`) ou `:)` quando está tudo bem.
+- 🔘 **Botões físicos:** **Power** liga e desliga o sistema, e **Mute** silencia o buzzer. Os botões respondem rápido mesmo entre um ciclo de leitura e outro.
+- 📡 **Envio por Wi-Fi:** cada leitura é enviada em JSON por HTTPS (POST) para a API.
+- 📊 **Dashboard web** com o histórico de leituras (PHP + MySQL).
+- 🧊 **Caixa modelada em 3D** (`.stl`), pronta para impressão.
+
+## 🏗️ Arquitetura
+
+<div align="center">
+  <img src="Diagrama.png" alt="Diagrama de blocos" width="640"/>
+</div>
+
+```text
+ Sensores ──▶ ESP32 ──▶ LCD + LEDs + Buzzer          (alerta local)
+                │
+                └── Wi-Fi · HTTPS POST (JSON) ──▶ api/dados.php ──▶ MySQL ──▶ Dashboard web
+```
+
+Exemplo de leitura enviada pelo ESP32:
+
+```json
+{ "temperatura": 24.0, "umidade": 58.0, "luminosidade": 2100, "qualidade_ar": 2800, "nivel_som": 900 }
+```
+
+## 🚦 Faixas de classificação
+
+| Grandeza | 🟢 Normal | 🟡 Atenção | 🔴 Crítico |
+|---|---|---|---|
+| **Temperatura** | acima de 0 até 26 °C | 26 a 45 °C | ≤ 0 °C ou > 45 °C |
+| **Umidade** | 40 a 70 % | 12 a 40 % | ≤ 12 % ou > 70 % |
+| **Luminosidade** (LDR, leitura analógica) | 1366 a 2730 | — | ≤ 1365 (muito claro) ou > 2730 (escuro) |
+| **Qualidade do ar** (MQ2, leitura analógica) | ≤ 3132 | 3133 a 3665 | > 3665 |
+| **Nível de som** (leitura analógica) | ≤ 1500 | 1501 a 3000 | > 3000 |
+
+> A faixa de temperatura amena segue referências de conforto térmico (NR-17 / ISO 9241). A faixa ideal de umidade (40 a 70 %) segue referências de conforto e saúde.
+
+## 🔌 Componentes e pinagem
+
+<table>
+<tr><td valign="top">
+
+| Qtd | Componente | Função |
+|---|---|---|
 | 1 | ESP32 | Microcontrolador |
-| 1 | Half Breadboard | Protoboard |
+| 1 | DHT22 | Temperatura e umidade |
+| 1 | MQ2 ¹ | Qualidade do ar |
+| 1 | LDR | Luminosidade |
+| 1 | Potenciômetro ² | Simula o sensor de som |
+| 1 | LCD 20x4 I2C | Display |
+| 3 | LEDs (verde, amarelo, vermelho) + resistores | Alerta visual |
 | 1 | Buzzer | Alerta sonoro |
-| 1 | DHT22 | Sensor de temperatura e umidade |
-| 1 | MQ2 | Sensor de qualidade do ar (substitui o MQ135, indisponível no Wokwi) |
-| 1 | LDR | Sensor de luminosidade |
-| 1 | Potenciômetro | Simula nível de som (substitui o microfone KY-038, indisponível no Wokwi) |
-| 1 | LED verde | Alerta visual — nível normal |
-| 1 | LED amarelo | Alerta visual — nível de atenção |
-| 1 | LED vermelho | Alerta visual — nível crítico |
-| 1 | LCD 20x4 I2C | Display de dados |
-| 1 | Botão (push button) | Liga/desliga o sistema |
-| 1 | Botão (push button) | Silencia o buzzer (mute) |
-| 3 | Resistor | Limitador de corrente para os LEDs (verde, amarelo, vermelho) |
+| 2 | Push buttons | Power e Mute |
+| 1 | Half breadboard | Montagem |
 
-Notas:
+</td><td valign="top">
 
-* Os botões usam o pull-up interno do ESP32 (`INPUT_PULLUP`): pino em HIGH quando soltos, LOW quando apertados — não precisam de resistor externo.
-* Diagrama de montagem completo: `diagram.json` (simulação Wokwi) e `Diagrama.png`.
+| Pino | Ligação |
+|---|---|
+| GPIO 4 | DHT22 (dados) |
+| GPIO 34 | LDR |
+| GPIO 35 | MQ2 |
+| GPIO 32 | Som (potenciômetro) |
+| GPIO 25 | Buzzer |
+| GPIO 12 | LED verde |
+| GPIO 13 | LED amarelo |
+| GPIO 14 | LED vermelho |
+| GPIO 27 | Botão Power |
+| GPIO 33 | Botão Mute |
+| I2C | LCD 20x4 |
 
-## Arquitetura
+</td></tr>
+</table>
 
-Sensores → ESP32 → Display LCD local + LEDs + buzzer
-ESP32 → HTTP POST (WiFi) → Backend PHP + MySQL (hospedado via Plesk) → Dashboard web (`site/dashboard`)
+¹ Substitui o MQ135, que não existe no Wokwi.
+² Substitui o microfone KY-038, que não existe no Wokwi.
 
-O site (`site/`) também inclui uma página institucional (`site/index.html`) e uma página de visualização do modelo 3D (`site/3d`).
+Os botões usam o pull-up interno do ESP32 (`INPUT_PULLUP`), então não precisam de resistor externo. A lista detalhada está em [`componentes.md`](componentes.md), e a montagem completa em [`diagram.json`](diagram.json).
 
-## Como rodar
-A simulação é executada localmente via VS Code, usando os plugins PlatformIO e Wokwi Simulator. Isso evita o alto load no servidor do Wokwi e permite testar sem interrupções.
+## 🚀 Como rodar
 
-1. Instale o VS Code com os plugins PlatformIO e Wokwi Simulator.
-2. Abra o projeto na pasta local.
-3. Dependências (listadas em `libraries.txt`): `LiquidCrystal I2C`, `WiFi.h` (nativa do ESP32), biblioteca DHT.
-4. Inicie a simulação pelo Wokwi Simulator dentro do VS Code.
-5. Acompanhe a conexão WiFi e os dados enviados pelo Serial Monitor.
+A simulação roda localmente no **VS Code**, o que evita depender da fila do servidor do Wokwi.
 
-A migração para hardware físico ainda está planejada como próxima etapa.
+1. Instale o [VS Code](https://code.visualstudio.com/) com as extensões **PlatformIO** e **Wokwi Simulator**.
+2. Clone o repositório e abra a pasta no VS Code.
+3. As bibliotecas estão em [`libraries.txt`](libraries.txt): `DHT sensor library` e `LiquidCrystal I2C`. A `WiFi.h` já vem com o ESP32.
+4. Inicie a simulação pelo **Wokwi Simulator**.
+5. Acompanhe a conexão Wi-Fi e os dados enviados pelo **Serial Monitor** (115200 baud).
 
-## Estrutura do repositório
+**Servidor (opcional, para hospedar o seu próprio):** crie a tabela com [`site/banco/schema.sql`](site/banco/schema.sql), publique a pasta `site/` num servidor PHP + MySQL e troque `serverURL` no `sketch.ino` pelo endereço do seu `api/dados.php`.
 
-* `sketch.ino`, `diagram.json`, `libraries.txt`, `Diagrama.png` — firmware e simulação Wokwi
-* `componentes.md` — lista detalhada de hardware
-* `modelo3D/` — arquivos do modelo 3D da caixa do protótipo (`.stl`) e imagens de referência
-* `site/index.html` — página institucional do projeto (SIMAEP)
-* `site/dashboard/` — dashboard web com as leituras em tempo real (PHP + MySQL)
-* `site/3d/` — página de visualização interativa do modelo 3D
-* `site/api/dados.php` — endpoint que recebe os dados enviados pelo ESP32
-* `site/banco/schema.sql` — schema da tabela `leituras`
-* `site/imagens/` — logos e imagens usadas pelo site
+## 🗂️ Estrutura
 
-## Status atual
+```text
+├── sketch.ino            # Firmware do ESP32
+├── diagram.json          # Circuito para o Wokwi
+├── libraries.txt         # Bibliotecas usadas
+├── componentes.md        # Lista detalhada de hardware
+├── Diagrama.png          # Diagrama de blocos
+├── modelo3D/             # Caixa do protótipo (.stl) e imagens
+└── site/
+    ├── index.html        # Página institucional
+    ├── dashboard/        # Dashboard com as leituras (PHP + MySQL)
+    ├── 3d/               # Visualização interativa do modelo 3D
+    ├── api/dados.php     # Endpoint que recebe os dados do ESP32
+    ├── banco/schema.sql  # Tabela "leituras"
+    └── imagens/          # Logos do projeto
+```
 
-Concluído:
+## 🧊 Modelo 3D
 
-* Integração dos sensores
-* Exibição no display LCD
-* Conexão WiFi
-* Envio de dados via HTTP POST para o backend
-* Dashboard web (PHP + MySQL)
-* Alerta sonoro e visual
-* Botões de liga/desliga e mute
-* Página institucional e visualização do modelo 3D
-* Modelagem 3D da caixa do protótipo
+<div align="center">
+  <img src="modelo3D/simaep_aberto.png" alt="Caixa do SIMAEP aberta, com a placa e os sensores" width="560"/>
+</div>
 
-Em andamento:
+Os arquivos `simaep_base.stl` e `simaep_tampa.stl`, na pasta [`modelo3D/`](modelo3D), estão prontos para impressão 3D. Para girar o modelo no navegador, abra a [visualização interativa](https://microcontrolador.papaixinho.com.br/3d/).
 
-* Migração para hardware real
+## 📈 Status
 
-## Stack
+- [x] Integração dos sensores
+- [x] Display LCD
+- [x] Alertas visual (LEDs) e sonoro (buzzer)
+- [x] Botões de Power e Mute
+- [x] Envio por Wi-Fi (HTTPS POST)
+- [x] Backend PHP + MySQL e dashboard web
+- [x] Página institucional e visualização 3D
+- [x] Modelagem 3D da caixa
+- [ ] Migração para hardware físico (MQ135 e microfone reais)
 
-Firmware em Arduino/C++ (ESP32), simulação no Wokwi, backend em PHP + MySQL, hospedagem via Plesk, site institucional em HTML/CSS/JS.
+---
 
-## Autor
+<div align="center">
 
-Felipe Ramos — [github.com/Framos44](https://github.com/Framos44)
+Feito por **Felipe Ramos**: [GitHub](https://github.com/Framos44) · [LinkedIn](https://www.linkedin.com/in/felipe-domingos-ramos-2745692a8)
+
+</div>
